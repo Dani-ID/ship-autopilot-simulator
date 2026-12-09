@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship Autopilot Simulator · Build 15</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8edeb;--panel:#fafcfb;--panel2:#0c1d2c;--line:#cdd7d2;--muted:#5c6c65;--text:#17231e;--ink:#17231e;--cyan:#0e8f9b;--green:#1b8a5a;--amber:#d98e04;--red:#d64541;--blue:#5b3fd0;--ui:'Schibsted Grotesk',system-ui,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;font:15px/1.5 var(--ui);color:var(--text);background:var(--bg) radial-gradient(circle at 1px 1px,rgba(23,35,30,.1) 1px,transparent 0) 0 0/22px 22px;min-height:100vh}
+.app{max-width:1600px;margin:auto;padding:18px 22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:16px;padding:0 2px}
+.brand h1{font:700 25px/1 var(--ui);letter-spacing:-.015em;margin:0}
+.tagline{color:var(--muted);font-size:13px;margin-top:5px}
+.topright{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.live{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);padding:6px 13px;border-radius:999px;color:var(--text);font-weight:600}
+.dot{width:8px;height:8px;background:var(--green);border-radius:50%;box-shadow:0 0 0 3px #1b8a5a2e}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px 300px;gap:14px;align-items:start}
+.rail{display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 0 #fff inset}
+.panelhead{background:#f0f4f2;padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.panelhead h2{font:650 15px/1 var(--ui);letter-spacing:0;margin:0}
+.sub{font-size:12px;color:var(--muted)}
+button{font:600 13px var(--ui);letter-spacing:0;border-radius:8px;padding:8px 14px;background:#fff;color:var(--text);border:1px solid var(--line);cursor:pointer;transition:background .12s,border-color .12s}
+button:hover{background:#eef3f0}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+button.primary:hover{background:#2c3d36}
+button.primary:disabled{background:#9aa9a2;border-color:#9aa9a2}
+button.warn,.editbar #resetPlan{background:#fff3dc;border-color:#e3b765;color:#6b4300}
+button:disabled{opacity:.55;cursor:not-allowed}
+select,input[type=number]{background:#fff!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:8px!important;font:500 13px var(--ui);padding:6px 8px}
+
+.mapwrap{position:relative;display:grid;grid-template-columns:114px minmax(0,1fr);grid-template-areas:"bar bar" "tools stage" "help help";gap:10px 12px;padding:12px}
+.mapwrap>.controls{grid-area:bar;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;padding:0;border:0}
+.mapwrap>.editbar{grid-area:tools;display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;padding:0}
+.mapwrap>.map,.mapwrap>#scene3dWrap{grid-area:stage}
+.mapwrap>.edithelp{grid-area:help;margin:0;font-size:12px;color:var(--muted);padding:0 2px}
+.debug-controls .debuglabel{margin-left:10px}
+.debuglabel,.editbar b{font-size:12px;letter-spacing:0;color:var(--muted);font-weight:500}
+.editbar b{font-weight:700;color:var(--text)}
+.editbar button{text-align:left;font-size:12px;padding:8px 10px}
+.editbar button.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.editbar #currentControls{display:none;flex-direction:column;align-items:stretch;gap:5px;padding:6px;background:#f0f4f2;border-radius:8px;border:1px solid var(--line)}
+.editbar #currentControls input{width:100%!important}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin-left:6px;cursor:pointer}
+
+/* Engine Order Telegraph (EOT) Throttle Lever */
+.eot-box{margin-top:6px;padding:8px;background:#f0f4f2;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:6px;user-select:none}
+.eot-title{font-size:10px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;text-align:center}
+.eot-readout{font:700 15px var(--ui);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 8px;width:100%;text-align:center;font-variant-numeric:tabular-nums}
+.eot-order{font-size:10px;font-weight:700;color:var(--cyan);letter-spacing:.4px}
+.eot-body{display:flex;align-items:center;gap:8px;height:132px;padding:4px 0}
+.eot-scale{display:flex;flex-direction:column;justify-content:space-between;height:100%;font-size:9px;font-weight:700;color:var(--muted);text-align:right;cursor:pointer}
+.eot-scale span:hover{color:var(--ink)}
+.eot-track{position:relative;width:14px;height:100%;background:linear-gradient(180deg,#d64541 0%,#d98e04 35%,#1b8a5a 75%,#0e8f9b 100%);border-radius:999px;border:1px solid #9aa9a2;box-shadow:inset 0 2px 4px rgba(0,0,0,.25);cursor:ns-resize;touch-action:none}
+.eot-slot{position:absolute;left:50%;top:6px;bottom:6px;width:3px;transform:translateX(-50%);background:#17231e;border-radius:2px}
+.eot-handle{position:absolute;left:50%;top:85%;transform:translate(-50%,-50%);width:34px;height:16px;background:linear-gradient(180deg,#394b43,#17231e);border:2px solid #fff;border-radius:6px;box-shadow:0 3px 8px rgba(0,0,0,.35);cursor:grab;display:flex;align-items:center;justify-content:center}
+.eot-handle::after{content:'';width:18px;height:2px;background:#f2b95c;border-radius:1px}
+.eot-handle:active{cursor:grabbing}
+
+.map{width:100%;height:auto!important;aspect-ratio:900/540;border:1px solid var(--line);border-radius:10px;background:#dfe9e5;display:block}
+.mapfoot{display:flex;justify-content:space-between;gap:12px;padding:0 14px 12px;color:var(--muted);font-size:12px}
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:6px}
+.key{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+#scene3dWrap{justify-self:end;align-self:start;width:min(320px,45%);height:205px!important;margin:12px!important;border:2px solid var(--panel)!important;border-radius:12px!important;box-shadow:0 10px 30px rgba(23,35,30,.3);z-index:6;transition:width .2s,height .2s;overflow:hidden;position:relative}
+#scene3dWrap.big{width:100%;align-self:stretch;justify-self:stretch;height:auto!important;margin:0!important;border-radius:10px!important;box-shadow:none}
+.v3-bar{position:absolute;z-index:3;inset:0 0 auto 0;display:flex;justify-content:space-between;align-items:center;padding:7px 9px;font-size:12px;font-weight:600;color:#fff;background:linear-gradient(#0a1f1a99,transparent);pointer-events:none}
+.v3-bar button{pointer-events:auto;padding:3px 10px;font-size:11px;background:#ffffff2e;border-color:#ffffff66;color:#fff}
+
+.safe-alert{display:none;position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,440px);padding:16px 18px;border:1px solid #e6a23c;border-radius:13px;background:rgba(31,29,22,.94);box-shadow:0 0 0 1px #e6a23c33,0 12px 38px #0009;align-items:center;gap:13px;pointer-events:none}
+.safe-alert.visible{display:flex;animation:alert-in .25s ease-out}
+.safe-alert-icon{font-size:30px;color:#ffd078}
+.safe-alert strong{display:block;color:#ffd078;font-size:14px;letter-spacing:.7px}
+.safe-alert span{display:block;color:#e8d9b8;font-size:10px;margin-top:4px}
+.pulse-ring{position:absolute;inset:-7px;border:2px solid #e6a23c;border-radius:16px;animation:pulse-ring 1.8s infinite;pointer-events:none}
+@keyframes pulse-ring{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.035)}}
+@keyframes alert-in{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
+
+.chooser-backdrop{position:absolute;inset:0;z-index:20;background:#17231eb0;display:flex;align-items:center;justify-content:center;padding:16px}
+.chooser{width:min(420px,95%);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 18px 48px #0009}
+.chooser-title{font-weight:800;letter-spacing:1px;color:var(--text)}
+.chooser-sub{color:var(--muted);font-size:12px;margin:4px 0 14px}
+.chooser-option{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;background:#fff;border-color:var(--line);color:var(--text)}
+.chooser-option strong,.chooser-option span{display:block}
+.chooser-option span{font-size:11px;color:var(--muted);margin-top:3px;font-weight:400}
+.chooser-cancel{width:100%;margin-top:6px;background:transparent}
+.selection-box{position:absolute;border:1px dashed #72baff;background:#4c9aff25;pointer-events:none;z-index:4;display:none}
+.mode[data-mode="erase"]{display:none}
+
+.gauge{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 16px 4px}
+.gauge svg{width:176px;height:176px}
+.g-ring{fill:#fff;stroke:#b9c6bf}
+.g-num{font:700 30px var(--ui);fill:var(--ink)}
+.g-sub{font:500 11px var(--ui);fill:var(--muted)}
+.g-tick{stroke:#8fa198}
+.g-card{font:700 11px var(--ui);fill:var(--muted)}
+.g-legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;width:100%;font-size:12px;color:var(--muted)}
+.g-legend span{display:flex;align-items:center;gap:5px}
+.g-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.g-legend b{color:var(--text);margin-left:auto}
+.g-hint{display:none}
+
+.metrics{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metrics .metric:nth-child(n+3):nth-child(-n+5){display:none}
+.metrics .metric:last-child{grid-column:1/-1}
+.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+.metric label{display:block;text-transform:none;letter-spacing:0;font-size:12px;color:var(--muted)}
+.metric b{display:block;font:650 26px/1.1 var(--ui);letter-spacing:-.01em;margin-top:3px;font-variant-numeric:tabular-nums}
+.unit{font-size:12px;color:var(--muted);font-weight:400}
+
+.stategrid{padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.subsystem-grid{grid-template-columns:1fr!important}
+.state{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.state .code{font-size:11px;letter-spacing:0;color:var(--muted)}
+.state strong{display:block;margin-top:3px;font-size:14px;font-weight:650;letter-spacing:0}
+.state:last-child{grid-column:1/-1}
+.subsystem-grid .state:last-child{grid-column:auto}
+.state.active{background:var(--ink);border-color:var(--ink)}
+.state.active .code{color:#9fb5ab}
+.state.active strong{color:#fff}
+
+.sensors{padding:12px;display:grid;gap:10px}
+.sensor{display:grid;grid-template-columns:96px 1fr 64px;align-items:center;gap:10px;font-size:13px}
+.bar{height:10px;border-radius:3px;background:#dbe3df;-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
+.fill{height:100%;background:var(--green)}
+.sensor b{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+
+.log{padding:10px 13px;background:var(--ink);color:#cfe0d8;font:12px/1.7 'JetBrains Mono',Consolas,monospace;height:210px;overflow:auto}
+.entry{border-bottom:1px solid #2a3a34;padding:3px 0}
+.log .time{color:#7fa393;margin-right:8px}
+.entry.info{color:#cfe0d8}.entry.good{color:#7fe0ae}.entry.warn{color:#f2c14e}.entry.error{color:#ff8a85}
+.note{padding:10px 13px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.footer{font-size:12px;letter-spacing:0;color:var(--muted);text-align:right;margin-top:12px}
+
+@media(max-width:1300px){.layout{grid-template-columns:1fr 1fr}.layout>.panel:first-child{grid-column:1/-1}}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.mapwrap{grid-template-columns:1fr;grid-template-areas:"bar" "tools" "stage" "help"}.mapwrap>.editbar{flex-direction:row;flex-wrap:wrap}}
+
+@media(max-width:720px){
+  .app{padding:12px 12px 18px}
+  .top{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:12px}
+  .brand h1{font-size:21px}.tagline{font-size:12px;line-height:1.35}
+  .topright{width:100%;justify-content:space-between;gap:8px;font-size:12px}
+  .live{padding:5px 11px;white-space:nowrap}
+  .panelhead{flex-wrap:wrap;gap:3px 10px;padding:11px 13px}
+  .mapwrap{padding:10px;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "stage" "view3d" "tools" "help"}
+  .mapwrap>.controls{gap:6px}
+  .controls button,.controls select{padding:7px 10px;font-size:12px}
+  .debug-controls .debuglabel{margin-left:0}
+  .map{touch-action:none}
+  #scene3dWrap{grid-area:view3d!important;justify-self:stretch!important;width:100%!important;height:210px!important;margin:0!important;box-shadow:none!important}
+  #scene3dWrap.big{height:360px!important}
+  .mapwrap>.editbar{grid-area:tools;display:grid;grid-template-columns:1fr 1fr 116px;gap:6px}
+  .editbar>b{grid-column:1/3}
+  .editbar>button,.editbar>#currentControls{grid-column:1/3}
+  .editbar>.eot-box{grid-column:3;grid-row:1/span 7;margin-top:0}
+  .eot-body{height:150px}
+  .mapfoot{flex-direction:column;gap:6px;padding:0 12px 12px}.legend{gap:8px 14px}
+  .gauge svg{width:150px;height:150px}
+  .sensor{grid-template-columns:78px 1fr 58px;gap:8px}
+  .log{height:170px}
+  .footer{text-align:center}
+}
+@media(max-width:380px){.editbar{grid-template-columns:1fr 1fr 104px!important}.eot-scale{font-size:8px}}
+</style></head><body><div class="app">
+<header class="top">
+  <div class="brand"><div><h1>Ship Autopilot Simulator</h1><div class="tagline">Simulasi kendali kapal otomatis · Build 15 (Nautical Miles Scale &amp; Marine Ultrasonic)</div></div></div>
+  <div class="topright"><span class="live"><i class="dot" id="liveDot"></i><span id="runLabel">SYSTEM STANDBY</span></span><span>Kompensasi arus vektor</span></div>
+</header>
+
+<div class="layout">
+  <section class="panel">
+    <div class="panelhead"><h2>Navigation display</h2><span class="sub" id="mapStatus">ROUTE: SET END · AUTO PLAN ON START</span></div>
+    <div class="mapwrap">
+      <div id="scene3dWrap">
+        <div class="v3-bar"><span>3D view · drag to orbit</span><button id="view3dToggle" type="button">Expand</button></div>
+        <canvas id="scene3d" style="width:100%;height:100%;display:block;touch-action:none"></canvas>
+      </div>
+
+      <div class="controls debug-controls">
+        <button class="primary" id="start">▶ Start</button>
+        <button id="pause" disabled>Ⅱ Pause</button>
+        <button class="warn" id="reset">↺ Reset</button>
+        <span class="debuglabel">Debug seek</span>
+        <button id="back10">− 0.10 NM</button>
+        <button id="forward10">+ 0.10 NM</button>
+        <select id="jumpUnit" aria-label="Debug seek distance">
+          <option value="0.10">0.10 NM</option>
+          <option value="0.25">0.25 NM</option>
+          <option value="0.50">0.50 NM</option>
+          <option value="1.00">1.00 NM</option>
+          <option value="2.50">2.50 NM</option>
+        </select>
+        <label class="chk"><input type="checkbox" id="thrComp"> Hold SOG against current</label>
+      </div>
+
+      <div class="editbar">
+        <b>Route editor</b>
+        <button class="mode active" data-mode="select">Select / move</button>
+        <button class="mode" data-mode="start">Set start</button>
+        <button class="mode" data-mode="end">Set end</button>
+        <button class="mode" data-mode="obstacle">Add obstacle</button>
+        <button class="mode" data-mode="erase">ERASE</button>
+        <button id="planRoute" style="display:none" aria-hidden="true">PLAN ROUTE · A*</button>
+        <button id="resetPlan" class="warn">Reset plan</button>
+
+        <select id="obstacleKind" aria-label="Obstacle type" style="display:none">
+          <option value="permanent">PERMANENT · ICE / ROCK</option>
+          <option value="temporary">TEMPORARY · STORM</option>
+          <option value="current">OCEAN CURRENT · 2-POINT VECTOR</option>
+        </select>
+
+        <div id="currentControls">
+          <span class="debuglabel">CURRENT (kn)</span>
+          <input id="currentStrength" type="number" min="0" max="20" step="0.5" value="2.5" title="Arus (knots)">
+          <span class="debuglabel">WIDTH (NM)</span>
+          <input id="currentWidth" type="number" min="0.10" max="2.50" step="0.05" value="0.70" title="Lebar koridor arus (NM)">
+        </div>
+
+        <!-- Engine Order Telegraph (EOT) Throttle Lever -->
+        <div class="eot-box" title="Geser tuas EOT atau klik label kecepatan untuk mengatur Throttle STW">
+          <div class="eot-title">Engine Telegraph</div>
+          <div class="eot-readout" id="speedKnotsLabel">5.0 kn</div>
+          <div class="eot-order" id="eotOrderLabel">DEAD SLOW</div>
+          <div class="eot-body">
+            <div class="eot-scale" id="eotScale">
+              <span data-kn="30">FLANK 30</span>
+              <span data-kn="22">FULL 22</span>
+              <span data-kn="15">HALF 15</span>
+              <span data-kn="8">SLOW 8</span>
+              <span data-kn="1">MIN 1</span>
+            </div>
+            <div class="eot-track" id="eotTrack">
+              <div class="eot-slot"></div>
+              <div class="eot-handle" id="eotHandle"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="obstacleChooser" class="chooser-backdrop" style="display:none">
+        <div class="chooser">
+          <div class="chooser-title">ADD ENVIRONMENT OBJECT</div>
+          <div class="chooser-sub">Choose what you want to place on the navigation map</div>
+          <button data-kind="permanent" class="chooser-option"><strong>Permanent obstacle</strong><span>Rock / ice · Fixed collision hazard</span></button>
+          <button data-kind="temporary" class="chooser-option"><strong>Storm</strong><span>Temporary hazard with timer</span></button>
+          <button data-kind="current" class="chooser-option"><strong>Ocean current</strong><span>Two-point vector · Direction and width</span></button>
+          <button id="chooserCancel" class="chooser-cancel">Cancel</button>
+        </div>
+      </div>
+
+      <div id="startWarning" style="display:none;position:absolute;inset:0;z-index:30;background:#071421d9;align-items:center;justify-content:center;padding:14px">
+        <div style="width:min(360px,95%);background:#182c3c;border:1px solid #9b673e;border-radius:14px;padding:20px;box-shadow:0 16px 45px #0008">
+          <div style="display:flex;align-items:center;gap:10px;color:#ffc17a;font-weight:800;font-size:14px"><span style="font-size:23px">⚠</span> DESTINATION NOT SET</div>
+          <p style="color:#c6d6e2;font-size:12px;line-height:1.6;margin:12px 0 18px">Please set an End Point on the navigation map before starting the autopilot.</p>
+          <button id="startWarningOk" style="width:100%;background:#86522e;border-color:#a76c40;color:#fff;font-weight:700">GOT IT</button>
+        </div>
+      </div>
+
+      <canvas class="map" id="map" width="900" height="540"></canvas>
+      <div class="edithelp" id="editHelp">SELECT: click object or drag selection box. Drag to move; Delete removes selected.</div>
+    </div>
+
+    <div class="mapfoot">
+      <div class="legend">
+        <span><i class="key" style="background:#17231e"></i> Vessel</span>
+        <span><i class="key" style="background:#1b7f5a"></i> Planned route</span>
+        <span><i class="key" style="background:#d98e04"></i> Waypoint</span>
+        <span><i class="key" style="background:#555b62"></i> Obstacle</span>
+        <span><i class="key" style="background:#5b3fd0"></i> Actual track</span>
+      </div>
+      <span>TOP-DOWN VIEW · NAUTICAL CHART (NM)</span>
+    </div>
+    <div class="note">Panduan: pure-pursuit LOS dengan lookahead. Rintangan di jalur memicu A* replan (AVOIDING); RETURNING sampai kapal kembali ke koridor (XTE &lt; 0.22 NM). Animasi pusaran baling-baling di buritan menandakan propulsi aktif.</div>
+  </section>
+
+  <aside class="rail">
+    <section class="panel">
+      <div class="panelhead"><h2>Navigation data</h2><span class="sub">live</span></div>
+      <div class="gauge">
+        <svg viewBox="-80 -80 160 160" role="img" aria-label="Heading dial">
+          <circle r="70" class="g-ring"/>
+          <g id="gTicks"></g>
+          <g id="gTarget"><path d="M0-71l-6-10h12z" fill="#f0b94d"/></g>
+          <g id="gNeedle"><path d="M0-66l8 22h-16z" fill="#46d1c6"/></g>
+          <text id="gHdg" y="9" text-anchor="middle" class="g-num">045°</text>
+          <text id="gErr" y="27" text-anchor="middle" class="g-sub">error +0.0°</text>
+        </svg>
+        <div class="g-legend">
+          <span><i style="background:#46d1c6"></i>Actual heading</span>
+          <span><i style="background:#f0b94d"></i>Target heading</span>
+          <span>Cross-track <b id="gXte">0.00 NM</b></span>
+          <span>Replans <b id="gRep">0</b></span>
+          <span>Current on heading <b id="gCur">0.0 kn</b></span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><label>Position X</label><b id="px">0.80 <span class="unit">NM</span></b></div>
+        <div class="metric"><label>Position Y</label><b id="py">1.10 <span class="unit">NM</span></b></div>
+        <div class="metric"><label>Actual heading</label><b id="heading">045°</b></div>
+        <div class="metric"><label>Target heading</label><b id="target">045°</b></div>
+        <div class="metric"><label>Heading error</label><b id="error">+0°</b></div>
+        <div class="metric"><label>SOG / STW</label><b id="speed">0.0 <span class="unit">kn SOG</span></b><div style="font-size:10px;color:var(--muted);margin-top:3px">STW <span id="stwDisplay">0.0</span> kn · max 30</div></div>
+        <div class="metric"><label>Active waypoint</label><b id="wp">WP-01</b></div>
+        <div class="metric"><label>System state</label><b id="stateText" style="font-size:14px;color:var(--cyan)">STANDBY</b></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panelhead"><h2>Ultrasonic sensors</h2><span class="sub">Marine sonar array, simulated</span></div>
+      <div class="sensors">
+        <div class="sensor"><span>FRONT · 0°</span><div class="bar"><div class="fill" id="frontBar"></div></div><b id="frontVal">— NM</b></div>
+        <div class="sensor"><span>PORT · −45°</span><div class="bar"><div class="fill" id="leftBar"></div></div><b id="leftVal">— NM</b></div>
+        <div class="sensor"><span>STBD · +45°</span><div class="bar"><div class="fill" id="rightBar"></div></div><b id="rightVal">— NM</b></div>
+      </div>
+      <div class="note">Deteksi menggunakan ray-casting sederhana terhadap lingkaran rintangan; jangkauan model 1.40 NM.</div>
+    </section>
+
+    <section class="panel logpanel">
+      <div class="panelhead"><h2>Event log</h2><span class="sub" id="eventCount">1 EVENT</span></div>
+      <div class="log" id="log"><div class="entry info"><span class="time">[00:00]</span>Simulator siap. Menunggu perintah START.</div></div>
+    </section>
+  </aside>
+
+  <aside class="rail">
+    <section class="panel">
+      <div class="panelhead"><h2>FSM 0 · Main system</h2><span class="sub">Moore · 5 states</span></div>
+      <div class="stategrid">
+        <div class="state active" data-state="STANDBY"><span class="code">S0</span><strong>STANDBY</strong></div>
+        <div class="state" data-state="NAVIGATING"><span class="code">S1</span><strong>NAVIGATING</strong></div>
+        <div class="state" data-state="AVOIDING"><span class="code">S2</span><strong>AVOIDING</strong></div>
+        <div class="state" data-state="RETURNING"><span class="code">S3</span><strong>RETURNING</strong></div>
+        <div class="state" data-state="ARRIVED"><span class="code">S4</span><strong>ARRIVED</strong></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panelhead"><h2>Subsystem monitor</h2><span class="sub">6 subsystems, live</span></div>
+      <div class="stategrid subsystem-grid">
+        <div class="state" id="sub-nav"><span class="code">FSM 1 · WAYPOINT NAVIGATION</span><strong id="sub-nav-v">ROUTE_READY</strong></div>
+        <div class="state" id="sub-head"><span class="code">FSM 2 · HEADING DETERMINATION</span><strong id="sub-head-v">CALCULATE_BEARING</strong></div>
+        <div class="state" id="sub-detect"><span class="code">FSM 3 · OBSTACLE DETECTION</span><strong id="sub-detect-v">CLEAR</strong></div>
+        <div class="state" id="sub-avoid"><span class="code">FSM 4 · OBSTACLE AVOIDANCE</span><strong id="sub-avoid-v">NORMAL_PATH</strong></div>
+        <div class="state" id="sub-steer"><span class="code">FSM 5 · STEERING CONTROLLER</span><strong id="sub-steer-v">CENTERED</strong></div>
+        <div class="state" id="sub-prop"><span class="code">FSM 6 · PROPULSION</span><strong id="sub-prop-v">STOPPED</strong></div>
+      </div>
+      <div class="note">State subsystem dihitung dari state utama, pembacaan sensor, error heading, waypoint, dan status simulasi.</div>
+    </section>
+  </aside>
+</div>
+<div class="footer">Educational prototype, not for real vessel navigation.</div>
+</div>
+
+<script>
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const W=900,H=540;
+// 100 canvas units = 1.00 Nautical Mile (1 canvas unit = 0.01 NM)
+const UNIT_TO_NM=0.01, NM_TO_UNIT=100;
+const toNM=u=>(u*UNIT_TO_NM).toFixed(2);
+
+let route=[],endPoint=null,routePlanned=false,alternativeCounter=0;
+let obstacles=[];
+let initial={x:80,y:430,heading:Math.atan2(180,260)};
+let ship={...initial},state='STANDBY',running=false,raf=0,last=0,wpIndex=0,track=[],sensor={front:140,left:140,right:140},target=null,detour=null,avoidObstacle=null,simTime=0,eventCount=1;
+let speedKnots=5.0,f3d=0,guidePt=null,yawRate=0,lastReplan=0,pathFrom=null;
+function pathOrigin(){return pathFrom||initial}
+let pendingCurrentStart=null,cursorPos=null;
+const MAX_STW_KNOTS=30;let stwKnots=0,propPhase=0,rudderAngle=0;
+const turnRate=0.85,sensorRange=140,detectRange=105,clearance=40,wpRadius=15;
+const knotsToMS=k=>k*0.514444;
+let speedMS=knotsToMS(speedKnots);
+
+function log(msg,type='info'){
+  const d=document.createElement('div'),t=new Date(),stamp=String(t.getMinutes()).padStart(2,'0')+':'+String(t.getSeconds()).padStart(2,'0');
+  d.className='entry '+type;d.innerHTML='<span class="time">['+stamp+']</span>'+msg;
+  $('log').prepend(d);eventCount++;$('eventCount').textContent=eventCount+' EVENTS';
+}
+
+function setState(s,why=''){
+  if(state===s)return;
+  const old=state;state=s;
+  document.querySelectorAll('.state').forEach(e=>e.classList.toggle('active',e.dataset.state===s));
+  $('stateText').textContent=s;
+  $('runLabel').textContent=running?'SIMULATION RUNNING':(s==='STANDBY'?'SYSTEM STANDBY':'SIMULATION PAUSED');
+  if(s==='ARRIVED')$('mapStatus').textContent='ROUTE: COMPLETED';
+  else $('mapStatus').textContent=routePlanned?'ROUTE: REPLANNED · '+route.length+' WAYPOINTS':'ROUTE: SET END · AUTO PLAN ON START';
+  log('FSM: '+old+' → '+s+(why?' · '+why:''),s==='AVOIDING'?'warn':'good');
+}
+
+function norm(a){return ((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI}
+function bearingTo(p){return Math.atan2(p.x-ship.x,ship.y-p.y)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function rayDistance(angle){
+  let best=sensorRange;
+  for(const o of obstacles){
+    if(o.kind==='current')continue;
+    const vx=Math.sin(angle),vy=-Math.cos(angle),ox=o.x-ship.x,oy=o.y-ship.y;
+    const proj=ox*vx+oy*vy;if(proj<0)continue;
+    const perp2=ox*ox+oy*oy-proj*proj;if(perp2>o.r*o.r)continue;
+    const hit=proj-Math.sqrt(o.r*o.r-perp2);
+    if(hit>=0&&hit<best)best=hit;
+  }
+  return best;
+}
+function readSensors(){
+  sensor.front=rayDistance(ship.heading);
+  sensor.left=rayDistance(ship.heading-Math.PI/4);
+  sensor.right=rayDistance(ship.heading+Math.PI/4);
+  return sensor;
+}
+function corridorDistance(p,a,b){
+  const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy;if(!l2)return dist(p,a);
+  let t=((p.x-a.x)*vx+(p.y-a.y)*vy)/l2;t=Math.max(0,Math.min(1,t));
+  return Math.hypot(p.x-(a.x+t*vx),p.y-(a.y+t*vy));
+}
+
+function currentGeom(o){const dx=o.b.x-o.a.x,dy=o.b.y-o.a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux;return {L,ux,uy,nx,ny};}
+function currentAt(pos){
+  let cx=0,cy=0,active=[];
+  for(const f of obstacles.filter(o=>o.kind==='current')){
+    const g=currentGeom(f),vx=pos.x-f.a.x,vy=pos.y-f.a.y,t=vx*g.ux+vy*g.uy,cl=Math.max(0,Math.min(g.L,t)),qx=f.a.x+cl*g.ux,qy=f.a.y+cl*g.uy,lat=Math.hypot(pos.x-qx,pos.y-qy);
+    if(t>=0&&t<=g.L&&lat<f.width/2){
+      const lateral=Math.max(0,Math.min(1,(f.width/2-lat)/Math.max(1,f.width*.18)));
+      const endFade=Math.max(0,Math.min(1,t/24,(g.L-t)/24));
+      const factor=lateral*endFade,v=knotsToMS(f.strengthKnots)*factor;
+      cx+=g.ux*v;cy+=g.uy*v;active.push({field:f,factor,lat,t});
+    }
+  }
+  return {x:cx,y:cy,active};
+}
+
+let lastRetry=0,waitingForClearance=false,replanned=false,replanCount=0;
+function segmentClear(a,b){
+  for(const o of obstacles.filter(o=>o.kind!=='current')){
+    const vx=b.x-a.x,vy=b.y-a.y,l2=vx*vx+vy*vy||1;
+    const t=Math.max(0,Math.min(1,((o.x-a.x)*vx+(o.y-a.y)*vy)/l2));
+    const q={x:a.x+t*vx,y:a.y+t*vy};
+    if(dist(q,o)<o.r+clearance+8)return false;
+  }
+  return true;
+}
+function pathBlocked(look){
+  let acc=0,a={x:ship.x,y:ship.y};
+  for(let i=wpIndex;i<route.length;i++){
+    const b=route[i],L=dist(a,b);
+    for(let s=0;s<L;s+=8){
+      if(acc+s>look)return null;
+      const p={x:a.x+(b.x-a.x)*s/L,y:a.y+(b.y-a.y)*s/L};
+      if(endPoint&&dist(p,endPoint)<clearance+20)continue;
+      if(pathFrom&&dist(p,pathFrom)<36)continue;
+      const o=obstacles.find(q=>q.kind!=='current'&&dist(p,q)<q.r+clearance*.8);
+      if(o)return o;
+    }
+    acc+=L;a=b;
+  }
+  return null;
+}
+function computePath(from,to){
+  const cell=15,cols=Math.floor(W/cell),rows=Math.floor(H/cell);
+  const cx=v=>Math.max(1,Math.min(cols-2,Math.round(v/cell))),cy=v=>Math.max(1,Math.min(rows-2,Math.round(v/cell)));
+  const sx=cx(from.x),sy=cy(from.y),gx=cx(to.x),gy=cy(to.y),K=(x,y)=>y*cols+x,hz=obstacles.filter(o=>o.kind!=='current');
+  const free=(x,y)=>{if(x===gx&&y===gy)return true;const p={x:x*cell,y:y*cell};return dist(p,from)<cell*2.2||!hz.some(o=>dist(p,o)<o.r+clearance+cell*.7)};
+  const heap=[],push=n=>{heap.push(n);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p].f<=heap[i].f)break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}},
+  pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&heap[a].f<heap[m].f)m=a;if(b<heap.length&&heap[b].f<heap[m].f)m=b;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return t};
+  const g=new Map([[K(sx,sy),0]]),came=new Map(),done=new Set();
+  push({x:sx,y:sy,f:Math.hypot(gx-sx,gy-sy)});let found=false;
+  while(heap.length){
+    const c=pop(),ck=K(c.x,c.y);if(done.has(ck))continue;
+    if(c.x===gx&&c.y===gy){found=true;break}
+    done.add(ck);
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const x=c.x+dx,y=c.y+dy;
+      if(x<1||y<1||x>=cols-1||y>=rows-1||!free(x,y))continue;
+      if(dx&&dy&&(!free(c.x+dx,c.y)||!free(c.x,c.y+dy)))continue;
+      const nk=K(x,y),ng=g.get(ck)+Math.hypot(dx,dy);
+      if(ng<(g.get(nk)??Infinity)){g.set(nk,ng);came.set(nk,ck);push({x,y,f:ng+Math.hypot(gx-x,gy-y)})}
+    }
+  }
+  if(!found)return null;
+  const path=[{x:to.x,y:to.y}];let k=K(gx,gy);
+  while(true){k=came.get(k);if(k===undefined||k===K(sx,sy))break;path.push({x:k%cols*cell,y:Math.floor(k/cols)*cell})}
+  path.push({x:from.x,y:from.y});path.reverse();
+  const sm=[path[0]];let i=0;
+  while(i<path.length-1){let j=path.length-1;while(j>i+1&&!segmentClear(path[i],path[j]))j--;sm.push(path[j]);i=j}
+  return sm.slice(1);
+}
+function planRouteAStar(){
+  if(!endPoint){log('Pilih SET END terlebih dahulu sebelum PLAN ROUTE.','warn');return}
+  pathFrom=null;replanCount=0;replanned=false;guidePt=null;yawRate=0;
+  const p=computePath({x:initial.x,y:initial.y},endPoint);
+  if(!p||!p.length){log('A*: tidak ditemukan jalur. Pindahkan obstacle atau endpoint.','error');return}
+  route=p;routePlanned=true;route.forEach((pt,i)=>pt.name='WP-'+String(i+1).padStart(2,'0'));
+  wpIndex=0;ship={...initial};state='STANDBY';track=[];detour=null;avoidObstacle=null;running=false;
+  $('start').disabled=false;$('pause').disabled=true;$('runLabel').textContent='SYSTEM STANDBY';$('stateText').textContent='STANDBY';
+  document.querySelectorAll('.state').forEach(e=>e.classList.toggle('active',e.dataset.state==='STANDBY'));
+  $('mapStatus').textContent='ROUTE: PLANNED · '+route.length+' WAYPOINTS';
+  log('A* menemukan rute dengan '+route.length+' waypoint.','good');
+  updateUI();draw();draw3DMarkers();
+}
+function replan(reason){
+  const p=computePath({x:ship.x,y:ship.y},endPoint);if(!p||!p.length)return false;
+  replanCount++;replanned=true;pathFrom={x:ship.x,y:ship.y};route=p;
+  route.forEach((q,i)=>q.name='ALT-'+String(i+1).padStart(2,'0'));
+  wpIndex=0;routePlanned=true;guidePt=null;
+  log('Replan #'+replanCount+': '+reason+' · '+p.length+' waypoint baru.','warn');
+  $('mapStatus').textContent='ROUTE: REPLANNED · '+p.length+' WAYPOINTS';
+  draw3DMarkers();return true;
+}
+function xte(){if(!route[wpIndex])return 0;return corridorDistance(ship,wpIndex===0?pathOrigin():route[wpIndex-1],route[wpIndex])}
+function arrive(){
+  setState('ARRIVED','destination reached');running=false;stwKnots=0;guidePt=null;
+  $('start').disabled=true;$('pause').disabled=true;$('liveDot').style.background='var(--amber)';$('runLabel').textContent='DESTINATION ARRIVED';
+  log('Perjalanan selesai. Propulsion stop.','good');
+}
+function updateFSM(){
+  readSensors();
+  if(!endPoint||!routePlanned||state==='ARRIVED'||state==='STANDBY')return;
+  if(waitingForClearance){ // tidak ada jalur aman: tetap di AVOIDING (self-loop), tahan posisi, coba lagi tiap 1 detik
+    if(simTime-lastRetry>1){lastRetry=simTime;if(replan('jalur aman tersedia')){waitingForClearance=false;log('Jalur aman ditemukan; manuver dilanjutkan.','good')}}
+    return;
+  }
+  const o=pathBlocked(detectRange+60);
+  if(o&&simTime-lastReplan>1){
+    lastReplan=simTime;
+    if(replan('rintangan di jalur')){if(state!=='AVOIDING')setState('AVOIDING','obstacle ahead; A* replan')}
+    else{waitingForClearance=true;if(state!=='AVOIDING')setState('AVOIDING','tidak ada jalur aman; kapal menahan posisi');log('Tidak ada jalur aman: kapal menahan posisi di AVOIDING dan mencoba lagi tiap 1 detik.','warn')}
+  } else if(state==='AVOIDING'&&!o&&!obstacles.some(q=>q.kind!=='current'&&dist(ship,q)<q.r+clearance+30)){
+    setState('RETURNING','clear of hazard; re-acquiring corridor');
+  }
+  if(state==='RETURNING'&&xte()<22)setState('NAVIGATING','on corridor');
+}
+
+function coreStep(dt){
+  simTime+=dt;
+  obstacles.forEach(o=>{if(o.kind==='temporary'&&Number.isFinite(o.remaining))o.remaining=Math.max(0,o.remaining-dt)});
+  const ex=obstacles.filter(o=>o.kind==='temporary'&&o.remaining<=0);
+  if(ex.length){obstacles=obstacles.filter(o=>!ex.includes(o));log('Temporary hazard reda/hilang. Area diperiksa ulang.','good');draw3DMarkers()}
+  updateFSM();
+  if(!running)return;
+  const targetSpin=waitingForClearance?0.3:Math.max(1.2,stwKnots*0.45+speedKnots*0.25);
+  propPhase+=dt*targetSpin*14;
+  if(waitingForClearance){stwKnots=Math.max(0,stwKnots-dt*10);guidePt=null;return}
+  const wp=route[wpIndex];if(!wp){running=false;return}
+  const a=wpIndex===0?pathOrigin():route[wpIndex-1],isLast=wpIndex===route.length-1,vx=wp.x-a.x,vy=wp.y-a.y,L=Math.hypot(vx,vy)||1,ux=vx/L,uy=vy/L;
+  const stwMS=knotsToMS(stwKnots),along=(ship.x-a.x)*ux+(ship.y-a.y)*uy,look=Math.max(45,stwMS*5),lt=Math.min(L,Math.max(0,along)+look);
+  guidePt={x:a.x+ux*lt,y:a.y+uy*lt};
+  const dW=dist(ship,wp),passed=(ship.x-wp.x)*ux+(ship.y-wp.y)*uy>0;
+  if(dW<(isLast?Math.max(22,stwMS*1.2):Math.max(30,Math.min(60,stwMS*2.4)))||(passed&&(!isLast||dW<50))){
+    if(isLast){arrive();return}
+    log('Waypoint '+(wp.name||'WP-'+String(wpIndex+1).padStart(2,'0'))+' tercapai.','good');wpIndex++;return;
+  }
+  const c=currentAt(ship),gx=guidePt.x-ship.x,gy=guidePt.y-ship.y,gl=Math.hypot(gx,gy)||1,hx=gx/gl,hy=gy/gl,cAl=c.x*hx+c.y*hy,cpx=c.x-cAl*hx,cpy=c.y-cAl*hy;
+  const approach=isLast?Math.max(.35,Math.min(1,dW/70)):1,vg=speedMS*approach;
+  const err=norm(Math.atan2(hx*vg-cpx*.85,-(hy*vg-cpy*.85))-ship.heading);
+  rudderAngle=Math.max(-0.6,Math.min(0.6,err*1.4));
+  yawRate+=(Math.max(-turnRate,Math.min(turnRate,2.2*err))-yawRate)*Math.min(1,dt/.45);
+  ship.heading=norm(ship.heading+yawRate*dt);
+  const tgt=Math.max(1.5,Math.min(MAX_STW_KNOTS,speedKnots*(1-.55*Math.min(1,Math.abs(err)/1.2))*approach-($('thrComp').checked?(cAl/.514444)*.8*approach:0)));
+  stwKnots+=(tgt-stwKnots)*Math.min(1,dt*.9);
+  const s=knotsToMS(stwKnots);
+  ship.x=Math.max(12,Math.min(W-12,ship.x+(Math.sin(ship.heading)*s+c.x)*dt));
+  ship.y=Math.max(12,Math.min(H-12,ship.y+(-Math.cos(ship.heading)*s+c.y)*dt));
+  if(track.length===0||dist(ship,track[track.length-1])>2)track.push({x:ship.x,y:ship.y});
+  if(track.length>1500)track.shift();
+  obstacles.forEach(o=>{if(o.kind!=='current'&&!o.hit&&dist(ship,o)<o.r*.9){o.hit=true;log('COLLISION dengan '+(o.kind==='temporary'?'badai':'rintangan permanen')+'.','error')}});
+}
+
+/* Debug seek snapshots (in Nautical Miles) */
+let debugHistory=[],debugIndex=-1,lastDebugSaved=0,debugDistance=0;
+function simSnapshot(){return {route:route.map(p=>({...p})),pathFrom:pathFrom&&{...pathFrom},ship:{...ship},state,wpIndex,track:track.map(p=>({...p})),simTime,debugDistance,obstacleRemaining:obstacles.map(o=>o.remaining)};}
+function saveDebugSnapshot(force=false){
+  if(!force && debugDistance-lastDebugSaved<2.5)return;
+  if(debugIndex<debugHistory.length-1)debugHistory=debugHistory.slice(0,debugIndex+1);
+  debugHistory.push(simSnapshot());if(debugHistory.length>1200)debugHistory.shift();
+  debugIndex=debugHistory.length-1;lastDebugSaved=debugDistance;
+}
+function restoreDebugSnapshot(s){
+  cancelAnimationFrame(raf);running=false;
+  route=s.route.map(p=>({...p}));pathFrom=s.pathFrom?{...s.pathFrom}:null;ship={...s.ship};state=s.state;wpIndex=s.wpIndex;track=s.track.map(p=>({...p}));
+  simTime=s.simTime;debugDistance=s.debugDistance;obstacles.forEach((o,i)=>{if(o.kind==='temporary'&&s.obstacleRemaining&&s.obstacleRemaining[i]!==undefined)o.remaining=s.obstacleRemaining[i]});
+  document.querySelectorAll('.state').forEach(e=>e.classList.toggle('active',e.dataset.state===state));
+  $('stateText').textContent=state;$('start').disabled=state==='ARRIVED';$('pause').disabled=true;
+  $('liveDot').style.background='var(--amber)';$('runLabel').textContent='DEBUG POSITION';
+  readSensors();updateUI();draw();draw3DMarkers();
+}
+function seekByDistance(sign){
+  const resumeAfterSeek=running;if(resumeAfterSeek)cancelAnimationFrame(raf);
+  const nmVal=Number($('jumpUnit').value)||0.10;
+  const units=nmVal*NM_TO_UNIT;
+  if(sign<0){
+    if(debugIndex<=0){if(resumeAfterSeek){last=performance.now();raf=requestAnimationFrame(frame)}log('Belum ada snapshot sebelumnya untuk mundur.','warn');return;}
+    const now=debugDistance;let idx=debugIndex-1;
+    while(idx>0 && now-debugHistory[idx].debugDistance<units)idx--;
+    debugIndex=idx;restoreDebugSnapshot(debugHistory[debugIndex]);running=resumeAfterSeek;if(resumeAfterSeek){last=performance.now();raf=requestAnimationFrame(frame)}
+    log('DEBUG SEEK mundur · '+nmVal.toFixed(2)+' NM · posisi simulasi '+toNM(debugDistance)+' NM.','warn');
+  } else {
+    const goal=debugDistance+units,dt=.05,maxSteps=Math.ceil(units/(speedMS*dt))+200;
+    if(debugIndex<0)saveDebugSnapshot(true);
+    let steps=0;running=true;
+    while(debugDistance<goal && steps++<maxSteps && state!=='ARRIVED'){update(dt);readSensors();}
+    running=resumeAfterSeek;saveDebugSnapshot(true);readSensors();updateUI();draw();draw3DMarkers();if(resumeAfterSeek){last=performance.now();raf=requestAnimationFrame(frame)}
+    log('DEBUG SEEK maju · '+nmVal.toFixed(2)+' NM · posisi simulasi '+toNM(debugDistance)+' NM.','good');
+  }
+}
+$('back10').addEventListener('click',()=>seekByDistance(-1));
+$('forward10').addEventListener('click',()=>seekByDistance(1));
+$('jumpUnit').addEventListener('change',()=>{
+  const v=(Number($('jumpUnit').value)||0.10).toFixed(2);
+  $('back10').textContent='− '+v+' NM';
+  $('forward10').textContent='+ '+v+' NM';
+});
+
+function update(dt){const b={x:ship.x,y:ship.y};coreStep(dt);debugDistance+=dist(b,ship);saveDebugSnapshot();}
+
+/* EOT Telegraph Throttle Control */
+function getEotOrder(kn){
+  if(kn>=27)return 'FLANK SPEED';
+  if(kn>=20)return 'FULL AHEAD';
+  if(kn>=13)return 'HALF AHEAD';
+  if(kn>=6.5)return 'SLOW AHEAD';
+  return 'DEAD SLOW';
+}
+function setSpeed(k,silent=false){
+  speedKnots=Math.round(Math.max(1,Math.min(MAX_STW_KNOTS,k))*2)/2;
+  speedMS=knotsToMS(speedKnots);
+  $('speedKnotsLabel').textContent=speedKnots.toFixed(1)+' kn';
+  $('eotOrderLabel').textContent=getEotOrder(speedKnots);
+  const pct=1-((speedKnots-1)/(MAX_STW_KNOTS-1));
+  $('eotHandle').style.top=(pct*100)+'%';
+  if(!silent)log('EOT Telegraph: '+getEotOrder(speedKnots)+' ('+speedKnots.toFixed(1)+' knot).','info');
+}
+(function initEOT(){
+  const trackEl=$('eotTrack');let dragging=false,lastLogged=speedKnots;
+  function applyClientY(clientY,commit=false){
+    const r=trackEl.getBoundingClientRect();
+    const ratio=Math.max(0,Math.min(1,(clientY-r.top)/r.height));
+    const kn=1+(1-ratio)*(MAX_STW_KNOTS-1);
+    setSpeed(kn,true);
+    if(commit && Math.abs(speedKnots-lastLogged)>=0.5){
+      lastLogged=speedKnots;
+      log('EOT Telegraph: '+getEotOrder(speedKnots)+' ('+speedKnots.toFixed(1)+' knot).','info');
+    }
+  }
+  trackEl.addEventListener('pointerdown',e=>{dragging=true;trackEl.setPointerCapture(e.pointerId);applyClientY(e.clientY,false);});
+  trackEl.addEventListener('pointermove',e=>{if(dragging)applyClientY(e.clientY,false);});
+  trackEl.addEventListener('pointerup',e=>{if(dragging){dragging=false;applyClientY(e.clientY,true);}});
+  $('eotScale').querySelectorAll('span').forEach(sp=>{
+    sp.addEventListener('click',()=>{const v=Number(sp.dataset.kn);lastLogged=v;setSpeed(v,false);});
+  });
+  setSpeed(5.0,true);
+})();
+
+function updateSubsystems(){
+  const active=running,front=sensor.front,left=sensor.left,right=sensor.right;
+  const navDest=(guidePt||route[wpIndex]||route[route.length-1]||endPoint||ship);
+  const err=norm(bearingTo(navDest)-ship.heading);
+  let nav='ROUTE_READY',head='CALCULATE_BEARING',detect='CLEAR',avoid='NORMAL_PATH',steer='CENTERED',prop='STOPPED';
+  if(state==='ARRIVED'){nav='ROUTE_COMPLETED';prop='STOPPED'}
+  if(wpIndex>0 && wpIndex<route.length){nav='SELECT_WAYPOINT'}
+  if(active || state==='NAVIGATING' || state==='AVOIDING' || state==='RETURNING'){
+    nav='NAVIGATING_TO_WP';
+    head=state==='AVOIDING'?'RECALCULATE_BEARING':'TRACK_TARGET';
+  }
+  if(wpIndex>=route.length && routePlanned) nav='ROUTE_COMPLETED';
+  const blocked=[front<detectRange,left<detectRange,right<detectRange];
+  const count=blocked.filter(Boolean).length;
+  if(count>=2) detect='MULTIPLE_BLOCKED';
+  else if(front<detectRange) detect='FRONT_BLOCKED';
+  else if(left<detectRange) detect='LEFT_BLOCKED';
+  else if(right<detectRange) detect='RIGHT_BLOCKED';
+  if(state==='AVOIDING') avoid='EXECUTE_AVOIDANCE';
+  else if(state==='RETURNING') avoid='REJOIN_PATH';
+  else if(count) avoid='ASSESS_OBSTACLE';
+  if(Math.abs(err)>0.12) steer=err>0?'TURNING_RIGHT':'TURNING_LEFT';
+  else if(active) steer='HOLDING';
+  if(active) prop=state==='AVOIDING'?'REDUCED_SPEED':'RUNNING';
+  if(!active && state!=='ARRIVED') prop='STOPPED';
+  if(waitingForClearance && state==='AVOIDING'){nav='PAUSE_FOR_AVOIDANCE';avoid='SELECT_DIRECTION';steer='HOLDING';prop='STOPPING'} // FSM 4 bertahan di S2 bila tidak ada arah aman
+  const values={nav,head,detect,avoid,steer,prop};
+  Object.entries(values).forEach(([k,v])=>{
+    const el=document.getElementById('sub-'+k),val=document.getElementById('sub-'+k+'-v');
+    if(!el||!val)return;
+    val.textContent=v;
+    el.classList.toggle('active',(k==='nav'&&v==='NAVIGATING_TO_WP')||(k==='head'&&v==='TRACK_TARGET')||(k==='detect'&&v!=='CLEAR')||(k==='avoid'&&v!=='NORMAL_PATH')||(k==='steer'&&v!=='CENTERED')||(k==='prop'&&v!=='STOPPED'));
+  });
+}
+
+function updateUI(){
+  updateSubsystems();
+  const actual=(ship.heading*180/Math.PI+360)%360;
+  const dest=(guidePt||route[wpIndex]||route[route.length-1]||endPoint||ship);
+  const targetDeg=(bearingTo(dest)*180/Math.PI+360)%360;
+  const err=norm(bearingTo(dest)-ship.heading)*180/Math.PI;
+  $('px').innerHTML=toNM(ship.x)+' <span class="unit">NM</span>';
+  $('py').innerHTML=toNM(H-ship.y)+' <span class="unit">NM</span>';
+  $('heading').textContent=actual.toFixed(0).padStart(3,'0')+'°';
+  $('target').textContent=targetDeg.toFixed(0).padStart(3,'0')+'°';
+  $('error').textContent=(err>0?'+':'')+err.toFixed(1)+'°';
+  const cv=currentAt(ship),sog=Math.hypot(Math.sin(ship.heading)*knotsToMS(stwKnots)+cv.x,-Math.cos(ship.heading)*knotsToMS(stwKnots)+cv.y)/0.514444;
+  $('speed').innerHTML=(running?sog:0).toFixed(1)+' <span class="unit">kn SOG</span>';
+  $('stwDisplay').textContent=(running?stwKnots:0).toFixed(1);
+  $('wp').textContent=(routePlanned&&wpIndex<route.length)?(route[wpIndex].name||'WP-'+String(wpIndex+1).padStart(2,'0')):(routePlanned?'COMPLETE':'—');
+  [['front',sensor.front],['left',sensor.left],['right',sensor.right]].forEach(([k,v])=>{
+    $(k+'Val').textContent=toNM(v)+' NM';
+    $(k+'Bar').style.width=(v/sensorRange*100)+'%';
+    $(k+'Bar').style.background=v<detectRange?'var(--red)':'var(--green)';
+  });
+  $('gXte').textContent=toNM(xte())+' NM';
+  $('gRep').textContent=replanCount;
+  const al=(cv.x*Math.sin(ship.heading)-cv.y*Math.cos(ship.heading))/.514444;
+  $('gCur').textContent=(al>=0?'+':'')+al.toFixed(1)+' kn';
+  $('gCur').style.color=al<-.2?'var(--red)':(al>.2?'var(--green)':'');
+  $('gNeedle').setAttribute('transform','rotate('+Math.round(actual)+')');
+  $('gTarget').setAttribute('transform','rotate('+Math.round(targetDeg)+')');
+  $('gHdg').textContent=$('heading').textContent;
+  $('gErr').textContent='error '+$('error').textContent;
+}
+
+/* 2D Nautical Chart Renderer */
+const PAL={ink:'#17231e',route:'#1b7f5a',amber:'#d98e04',red:'#d64541',cur:'#0e8f9b',trk:'91,63,208'};
+function rockPath(o){ctx.beginPath();for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=o.r*(.84+.16*Math.sin(i*2.4+o.x*.07+o.y*.05)),x=o.x+Math.cos(a)*r,y=o.y+Math.sin(a)*r;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.closePath()}
+function arrow2(x1,y1,x2,y2,col,label){const a=Math.atan2(y2-y1,x2-x1);ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-9*Math.cos(a-.5),y2-9*Math.sin(a-.5));ctx.lineTo(x2-9*Math.cos(a+.5),y2-9*Math.sin(a+.5));ctx.closePath();ctx.fill();ctx.font='600 10px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';ctx.fillText(label,x2+5,y2-5)}
+function drawCurrent(o){
+  const g=currentGeom(o),h=o.width/2;ctx.save();
+  ctx.beginPath();ctx.moveTo(o.a.x+g.nx*h,o.a.y+g.ny*h);ctx.lineTo(o.b.x+g.nx*h,o.b.y+g.ny*h);ctx.lineTo(o.b.x-g.nx*h,o.b.y-g.ny*h);ctx.lineTo(o.a.x-g.nx*h,o.a.y-g.ny*h);ctx.closePath();
+  ctx.fillStyle='rgba(14,143,155,.13)';ctx.fill();ctx.strokeStyle='rgba(14,143,155,.7)';ctx.setLineDash([7,6]);ctx.lineWidth=1.3;ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=2;
+  const n=Math.max(3,Math.round(g.L/38));
+  for(let i=0;i<n;i++){
+    const t=(i/n+simTime*.05*(o.strengthKnots/2.5+.4))%1,x=o.a.x+g.ux*g.L*t,y=o.a.y+g.uy*g.L*t;
+    for(const k of [-.55,0,.55]){
+      const px=x+g.nx*h*k,py=y+g.ny*h*k;
+      ctx.beginPath();ctx.moveTo(px-g.ux*6-g.nx*5,py-g.uy*6-g.ny*5);ctx.lineTo(px,py);ctx.lineTo(px-g.ux*6+g.nx*5,py-g.uy*6+g.ny*5);ctx.stroke();
+    }
+  }
+  const txt=o.strengthKnots.toFixed(1)+' kn · '+toNM(o.width)+' NM',mx=o.x,my=o.y;ctx.font='700 11px Schibsted Grotesk,Segoe UI';const w=ctx.measureText(txt).width+12;
+  ctx.fillStyle=PAL.cur;ctx.fillRect(mx-w/2,my-9,w,18);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(txt,mx,my+4);
+  ctx.fillStyle=PAL.cur;ctx.beginPath();ctx.arc(o.a.x,o.a.y,5,0,Math.PI*2);ctx.fill();ctx.fillText('A',o.a.x+g.nx*14,o.a.y+g.ny*14+4);ctx.fillText('B',o.b.x+g.nx*14,o.b.y+g.ny*14+4);
+  ctx.restore();
+}
+
+let selected=[],boxSelect=false,boxStart=null,selectionEnd=null;
+function draw(){
+  const sea=ctx.createRadialGradient(W/2,H/2,80,W/2,H/2,W*.65);
+  sea.addColorStop(0,'#e6efeb');sea.addColorStop(1,'#d3e1db');ctx.fillStyle=sea;ctx.fillRect(0,0,W,H);
+  ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=45){ctx.strokeStyle=x%180?'rgba(23,35,30,.07)':'rgba(23,35,30,.17)';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  for(let y=0;y<=H;y+=45){ctx.strokeStyle=y%180?'rgba(23,35,30,.07)':'rgba(23,35,30,.17)';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+  ctx.fillStyle='rgba(23,35,30,.5)';ctx.font='10px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';
+  for(let x=180;x<W;x+=180)ctx.fillText(toNM(x)+' NM',x+3,11);
+  for(let y=180;y<H;y+=180)ctx.fillText(toNM(H-y)+' NM',4,y-3);
+
+  obstacles.forEach(o=>{if(o.kind==='current')drawCurrent(o)});
+  obstacles.forEach(o=>{if(o.kind==='current')return;ctx.beginPath();ctx.arc(o.x,o.y,o.r+clearance,0,Math.PI*2);ctx.strokeStyle='rgba(217,142,4,.45)';ctx.setLineDash([3,6]);ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([])});
+
+  if(routePlanned&&route.length){
+    ctx.beginPath();ctx.moveTo(pathOrigin().x,pathOrigin().y);route.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle=PAL.route;ctx.lineWidth=2.5;ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([]);
+  }
+  const n=track.length;
+  if(n>1){
+    [[0,.5,.22],[.5,.8,.5],[.8,1,.95]].forEach(([s,e,al])=>{
+      const i0=Math.floor(n*s),i1=Math.min(n-1,Math.ceil(n*e));if(i1<=i0)return;
+      ctx.beginPath();ctx.moveTo(track[i0].x,track[i0].y);
+      for(let i=i0+1;i<=i1;i++)ctx.lineTo(track[i].x,track[i].y);
+      ctx.strokeStyle='rgba('+PAL.trk+','+al+')';ctx.lineWidth=2.6;ctx.stroke();
+    });
+  }
+
+  obstacles.forEach(o=>{
+    if(o.kind==='current')return;
+    ctx.save();
+    if(o.kind==='temporary'){
+      const f=Math.max(.2,Math.min(1,o.remaining/20)),gr=ctx.createRadialGradient(o.x,o.y,2,o.x,o.y,o.r);
+      gr.addColorStop(0,'rgba(91,63,208,'+.8*f+')');gr.addColorStop(1,'rgba(91,63,208,'+.18*f+')');
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(91,63,208,'+.9*f+')';ctx.lineWidth=1.6;ctx.stroke();
+      for(let k=0;k<2;k++){ctx.beginPath();ctx.arc(o.x,o.y,o.r*(.35+.28*k),simTime*1.6+k*3,simTime*1.6+k*3+2.2);ctx.strokeStyle='rgba(255,255,255,'+.8*f+')';ctx.lineWidth=1.6;ctx.stroke()}
+      ctx.fillStyle='#fff';ctx.font='700 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='center';ctx.fillText(Math.ceil(o.remaining)+'s',o.x,o.y+o.r+15);
+    } else {
+      rockPath(o);ctx.fillStyle='#555b62';ctx.fill();ctx.save();rockPath(o);ctx.clip();
+      ctx.strokeStyle='rgba(255,255,255,.2)';ctx.lineWidth=1;
+      for(let k=-o.r*2;k<o.r*2;k+=7){ctx.beginPath();ctx.moveTo(o.x+k-o.r,o.y+o.r);ctx.lineTo(o.x+k+o.r,o.y-o.r);ctx.stroke()}
+      ctx.restore();rockPath(o);ctx.strokeStyle='#2b2f34';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  route.forEach((p,i)=>{
+    const cur=i===wpIndex;ctx.beginPath();ctx.arc(p.x,p.y,10,0,Math.PI*2);ctx.fillStyle=cur?PAL.route:'#fff';ctx.fill();
+    ctx.strokeStyle=(p.name||'').startsWith('ALT')?PAL.amber:PAL.route;ctx.lineWidth=2.4;ctx.stroke();
+    ctx.fillStyle=cur?'#fff':PAL.ink;ctx.font='700 10px Schibsted Grotesk,Segoe UI';ctx.textAlign='center';ctx.fillText(i+1,p.x,p.y+3.5);
+    ctx.fillStyle=PAL.ink;ctx.font='600 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';ctx.fillText(p.name||('WP-'+String(i+1).padStart(2,'0')),p.x+15,p.y-10);
+  });
+
+  if(endPoint){
+    [19,11].forEach(r=>{ctx.beginPath();ctx.arc(endPoint.x,endPoint.y,r,0,Math.PI*2);ctx.strokeStyle=PAL.red;ctx.lineWidth=2;ctx.stroke()});
+    ctx.beginPath();ctx.arc(endPoint.x,endPoint.y,3.5,0,Math.PI*2);ctx.fillStyle=PAL.red;ctx.fill();
+    ctx.font='700 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';ctx.fillText('END',endPoint.x+23,endPoint.y+4);
+  }
+  ctx.beginPath();ctx.arc(initial.x,initial.y,6,0,Math.PI*2);ctx.strokeStyle=PAL.ink;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle=PAL.ink;ctx.font='600 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';ctx.fillText('START',initial.x+10,initial.y+18);
+
+  const ds=[sensor.left,sensor.front,sensor.right],an=[-Math.PI/4,0,Math.PI/4],blk=ds.some(d=>d<detectRange);
+  ctx.beginPath();ctx.moveTo(ship.x,ship.y);an.forEach((o,i)=>ctx.lineTo(ship.x+Math.sin(ship.heading+o)*ds[i],ship.y-Math.cos(ship.heading+o)*ds[i]));ctx.closePath();
+  ctx.fillStyle=blk?'rgba(214,69,65,.13)':'rgba(14,143,155,.09)';ctx.fill();
+  an.forEach((o,i)=>{ctx.beginPath();ctx.moveTo(ship.x,ship.y);ctx.lineTo(ship.x+Math.sin(ship.heading+o)*ds[i],ship.y-Math.cos(ship.heading+o)*ds[i]);ctx.strokeStyle=ds[i]<detectRange?PAL.red:'rgba(14,143,155,.55)';ctx.lineWidth=1.2;ctx.stroke()});
+
+  if(waitingForClearance&&state==='AVOIDING'){
+    const r=34+Math.sin(simTime*3.2)*6;ctx.beginPath();ctx.arc(ship.x,ship.y,r,0,Math.PI*2);
+    ctx.strokeStyle='rgba(217,142,4,'+(.55+.35*Math.sin(simTime*3.2))+')';ctx.lineWidth=3;ctx.setLineDash([7,6]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#8a5a00';ctx.font='700 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='center';ctx.fillText('HOLDING POSITION',ship.x,ship.y-r-8);
+  }
+  if(guidePt&&running){
+    ctx.strokeStyle='rgba(23,35,30,.5)';ctx.lineWidth=1.3;ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(ship.x,ship.y);ctx.lineTo(guidePt.x,guidePt.y);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();ctx.arc(guidePt.x,guidePt.y,5,0,Math.PI*2);ctx.stroke();
+  }
+
+  /* Ship + Active Propeller Wash / Spinning Blades Animation */
+  ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.heading);
+  if(running && state!=='ARRIVED'){
+    const washAlpha=waitingForClearance?0.35:0.75;
+    for(let w=0;w<3;w++){
+      const p=((propPhase*0.09+w/3)%1);
+      const wy=20+p*22;
+      const wr=4+p*11;
+      ctx.beginPath();
+      ctx.arc(0,wy,wr,0.22*Math.PI,0.78*Math.PI);
+      ctx.strokeStyle='rgba(14,143,155,'+((1-p)*washAlpha).toFixed(2)+')';
+      ctx.lineWidth=2.2;
+      ctx.stroke();
+    }
+    ctx.save();ctx.translate(0,19.5);
+    const bladeSpan=3.5+Math.abs(Math.sin(propPhase))*4.5;
+    ctx.strokeStyle='#0e8f9b';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(-bladeSpan,0);ctx.lineTo(bladeSpan,0);ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();ctx.arc(0,0,27,0,Math.PI*2);ctx.strokeStyle='rgba(23,35,30,.22)';ctx.lineWidth=1;ctx.stroke();
+  ctx.beginPath();[[0,-23],[7.5,-10],[9,10],[6,17],[-6,17],[-9,10],[-7.5,-10]].forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  ctx.fillStyle=PAL.ink;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();
+  ctx.fillStyle='#e8efeb';ctx.fillRect(-4.5,2,9,8);ctx.fillStyle=PAL.amber;ctx.fillRect(-1.5,-14,3,6);
+  ctx.restore();
+
+  const c=currentAt(ship);
+  if(c.active.length){
+    const bx=ship.x+34,by=ship.y+30,S=7,wx=Math.sin(ship.heading)*knotsToMS(stwKnots),wy=-Math.cos(ship.heading)*knotsToMS(stwKnots);
+    ctx.save();ctx.lineCap='round';
+    arrow2(bx,by,bx+c.x*S,by+c.y*S,PAL.cur,'CURRENT');
+    arrow2(bx,by,bx+wx*S,by+wy*S,PAL.amber,'STW');
+    arrow2(bx,by,bx+(wx+c.x)*S,by+(wy+c.y)*S,PAL.route,'SOG');
+    ctx.restore();
+  }
+
+  /* Persistent Ocean Current A -> B Preview Line */
+  if(pendingCurrentStart && editMode==='obstacle' && $('obstacleKind').value==='current' && cursorPos){
+    ctx.save();
+    ctx.strokeStyle='#0e8f9b';ctx.lineWidth=3;ctx.setLineDash([8,6]);
+    ctx.beginPath();ctx.moveTo(pendingCurrentStart.x,pendingCurrentStart.y);ctx.lineTo(cursorPos.x,cursorPos.y);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#0e8f9b';ctx.beginPath();ctx.arc(pendingCurrentStart.x,pendingCurrentStart.y,7,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(cursorPos.x,cursorPos.y,5,0,Math.PI*2);ctx.fill();
+    ctx.font='700 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='left';
+    ctx.fillText('A (START)',pendingCurrentStart.x+10,pendingCurrentStart.y-8);
+    ctx.fillText('B ('+toNM(dist(pendingCurrentStart,cursorPos))+' NM)',cursorPos.x+10,cursorPos.y-8);
+    ctx.restore();
+  }
+
+  /* Selection highlights */
+  if(selected.length){
+    ctx.save();
+    for(const e of selected){
+      const o=getEntities().find(q=>q.type===e.type&&q.index===e.index);if(!o)continue;
+      ctx.strokeStyle='#5b3fd0';ctx.lineWidth=2.2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(o.x,o.y,o.r+7,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  /* Scale bar in Nautical Miles (100 units = 1.00 NM) */
+  ctx.save();ctx.fillStyle=ctx.strokeStyle='rgba(23,35,30,.7)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W-130,H-22);ctx.lineTo(W-30,H-22);ctx.moveTo(W-130,H-27);ctx.lineTo(W-130,H-17);ctx.moveTo(W-30,H-27);ctx.lineTo(W-30,H-17);ctx.stroke();
+  ctx.font='600 11px Schibsted Grotesk,Segoe UI';ctx.textAlign='center';ctx.fillText('1.00 NM',W-80,H-30);
+  ctx.beginPath();ctx.moveTo(W-28,40);ctx.lineTo(W-22,56);ctx.lineTo(W-28,52);ctx.lineTo(W-34,56);ctx.closePath();ctx.fill();ctx.fillText('N',W-28,32);
+  ctx.restore();
+}
+
+function frame(ts){
+  if(!running)return;
+  const dt=Math.min((ts-last)/1000||0,.05);last=ts;
+  update(dt);readSensors();updateUI();draw();
+  if(++f3d%4===0)draw3DMarkers();
+  if(running)raf=requestAnimationFrame(frame);
+}
+function start(){
+  if(running||state==='ARRIVED')return;
+  if(!endPoint){$('startWarning').style.display='flex';log('START rejected: destination has not been set.','warn');return;}
+  const resuming=state!=='STANDBY'&&routePlanned;
+  if(!resuming){route=[];routePlanned=false;planRouteAStar();}
+  if(!routePlanned||!route.length){log('START dibatalkan: planner gagal menghasilkan rute yang valid.','error');return;}
+  if(!resuming){log('AUTO PLAN: rute dan waypoint dibuat saat START.','good');ship.heading=bearingTo(route[0]);initial.heading=ship.heading;}
+  running=true;
+  if(state==='STANDBY')setState('NAVIGATING','start_command AND system_ready');
+  $('start').disabled=true;$('pause').disabled=false;$('liveDot').style.background='var(--green)';$('runLabel').textContent='SIMULATION RUNNING';
+  last=performance.now();log('Propulsion aktif; baling-baling berputar & model gerak dimulai.','good');
+  raf=requestAnimationFrame(frame);
+}
+function pause(){
+  if(!running)return;running=false;cancelAnimationFrame(raf);
+  $('start').disabled=false;$('pause').disabled=true;$('liveDot').style.background='var(--amber)';$('runLabel').textContent='SIMULATION PAUSED';
+  updateUI();draw();log('Simulasi dijeda. State FSM dipertahankan: '+state+'.','warn');
+}
+function reset(){
+  running=false;cancelAnimationFrame(raf);ship={...initial};state='STANDBY';wpIndex=0;track=[];detour=null;avoidObstacle=null;
+  target=route[0]?{...route[0]}:null;simTime=0;guidePt=null;yawRate=0;pathFrom=null;lastReplan=0;lastRetry=0;replanCount=0;
+  waitingForClearance=false;pendingCurrentStart=null;stwKnots=0;rudderAngle=0;
+  obstacles.forEach(o=>{delete o.hit});
+  if(replanned&&endPoint){replanned=false;planRouteAStar();}
+  readSensors();document.querySelectorAll('.state').forEach(e=>e.classList.toggle('active',e.dataset.state==='STANDBY'));
+  $('stateText').textContent='STANDBY';
+  $('start').disabled=false;$('pause').disabled=true;$('liveDot').style.background='var(--green)';$('runLabel').textContent='SYSTEM STANDBY';
+  $('mapStatus').textContent=routePlanned?'ROUTE: PLANNED · '+route.length+' WAYPOINTS':'ROUTE: SET END · AUTO PLAN ON START';
+  $('log').innerHTML='';eventCount=0;log('Simulator di-reset. Menunggu perintah START.');
+  debugHistory=[];debugIndex=-1;debugDistance=0;lastDebugSaved=0;saveDebugSnapshot(true);
+  updateUI();draw();draw3DMarkers();
+}
+function resetPlan(){
+  pendingCurrentStart=null;if(running)pause();
+  route=[];endPoint=null;routePlanned=false;obstacles=[];alternativeCounter=0;
+  initial={x:80,y:430,heading:Math.atan2(180,260)};
+  $('mapStatus').textContent='ROUTE: READY FOR START · SET END';
+  reset();log('RESET PLAN: peta 2D dikosongkan. Tentukan END dan obstacle; rute otomatis dibuat saat START.','good');
+}
+$('start').onclick=start;$('pause').onclick=pause;$('reset').onclick=reset;$('resetPlan').onclick=resetPlan;
+$('startWarningOk').addEventListener('click',()=>$('startWarning').style.display='none');
+$('startWarning').addEventListener('click',e=>{if(e.target===$('startWarning'))$('startWarning').style.display='none'});
+
+/* Unified Route Editor & Obstacle Placement */
+let editMode='select',draggingSelection=false,lastDragPoint=null;
+const wrap=document.querySelector('.mapwrap'),box=document.createElement('div');box.className='selection-box';wrap.appendChild(box);
+const chooser=$('obstacleChooser'),currentControls=$('currentControls');
+
+function setMode(m){
+  if(m!=='obstacle')pendingCurrentStart=null;
+  editMode=m;
+  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+  chooser.style.display=(m==='obstacle')?'flex':'none';
+  currentControls.style.display=(m==='obstacle'&&$('obstacleKind').value==='current')?'flex':'none';
+  const tips={
+    select:'SELECT: click object or drag selection box. Drag to move; Delete removes selected.',
+    start:'SET START: klik peta untuk memindahkan posisi awal kapal.',
+    end:'SET END: klik peta untuk menetapkan tujuan akhir.',
+    obstacle:$('obstacleKind').value==='current'?'OCEAN CURRENT: klik titik A (awal) lalu geser & klik titik B (arah).':'ADD OBSTACLE: klik peta untuk menambah rintangan.',
+    erase:'ERASE: klik dekat obstacle untuk menghapusnya.'
+  };
+  $('editHelp').textContent=tips[m];
+  draw();
+}
+document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+
+chooser.querySelectorAll('[data-kind]').forEach(btn=>btn.addEventListener('click',()=>{
+  const kind=btn.dataset.kind;
+  $('obstacleKind').value=kind;
+  chooser.style.display='none';
+  editMode='obstacle';
+  pendingCurrentStart=null;
+  currentControls.style.display=kind==='current'?'flex':'none';
+  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('active',b.dataset.mode==='obstacle'));
+  const labels={
+    permanent:'PERMANENT OBSTACLE: klik peta untuk menempatkan karang/es.',
+    temporary:'STORM: klik peta untuk menempatkan badai sementara.',
+    current:'OCEAN CURRENT: klik titik A (awal arus), lalu arahkan kursor ke titik B.'
+  };
+  $('editHelp').textContent=labels[kind];
+  log('Mode penempatan: '+kind+'. Klik pada peta.','info');
+  draw();
+}));
+$('chooserCancel').addEventListener('click',()=>{chooser.style.display='none';setMode('select');});
+
+function mapPoint(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+function getEntities(){
+  let a=[{type:'ship',index:-1,x:ship.x,y:ship.y,r:15}];
+  if(endPoint)a.push({type:'end',index:-1,x:endPoint.x,y:endPoint.y,r:13});
+  route.forEach((q,i)=>a.push({type:'wp',index:i,x:q.x,y:q.y,r:11}));
+  obstacles.forEach((o,i)=>a.push({type:'obs',index:i,x:o.x,y:o.y,r:o.kind==='current'?Math.max(14,o.width/2):o.r+4}));
+  return a;
+}
+function hitEntity(p){let best=null,d0=30;for(const e of getEntities()){const d=Math.hypot(p.x-e.x,p.y-e.y);if(d<d0){best=e;d0=d}}return best}
+
+canvas.addEventListener('pointerdown',e=>{
+  if(chooser.style.display==='flex')return;
+  const p=mapPoint(e);cursorPos=p;
+  if(editMode==='select'){
+    const h=hitEntity(p);
+    if(h){
+      const already=selected.some(q=>q.type===h.type&&q.index===h.index);
+      if(!already)selected=[h];
+      draggingSelection=true;lastDragPoint=p;canvas.setPointerCapture(e.pointerId);
+    } else {
+      selected=[];boxSelect=true;boxStart=p;selectionEnd=p;box.style.display='block';
+      const rect=canvas.getBoundingClientRect();
+      box.style.left=(canvas.offsetLeft+(e.clientX-rect.left))+'px';
+      box.style.top=(canvas.offsetTop+(e.clientY-rect.top))+'px';
+      box.style.width='0px';box.style.height='0px';canvas.setPointerCapture(e.pointerId);
+    }
+    draw();return;
+  }
+  if(running&&editMode!=='obstacle')pause();
+  if(editMode==='start'){initial={...p,heading:ship.heading};reset();log('START point diperbarui ('+toNM(p.x)+', '+toNM(H-p.y)+' NM).','good')}
+  else if(editMode==='end'){endPoint={...p};route=[];routePlanned=false;wpIndex=0;log('END point dipilih ('+toNM(p.x)+', '+toNM(H-p.y)+' NM). Rute dibuat otomatis saat START.','good')}
+  else if(editMode==='obstacle'){
+    const kind=$('obstacleKind').value;
+    if(kind==='current'){
+      if(!pendingCurrentStart){
+        pendingCurrentStart={...p};
+        log('Ocean current: titik A dipilih. Arahkan kursor dan klik titik B untuk arah arus.','info');
+        $('editHelp').textContent='OCEAN CURRENT: titik A aktif. Gerakkan kursor untuk melihat arah, lalu klik titik B.';
+      } else {
+        const a=pendingCurrentStart,b={...p},len=dist(a,b);pendingCurrentStart=null;
+        if(len<12)log('Arus batal: titik A dan B terlalu dekat.','warn');
+        else{
+          const widthNM=Math.max(0.10,Number($('currentWidth').value)||0.70);
+          const current={kind:'current',a,b,x:(a.x+b.x)/2,y:(a.y+b.y)/2,width:widthNM*NM_TO_UNIT,strengthKnots:Math.max(0,Number($('currentStrength').value)||0),createdAt:simTime};
+          obstacles=obstacles.filter(o=>o.kind!=='current');obstacles.push(current);
+          log('Ocean current dibuat A→B · '+current.strengthKnots.toFixed(1)+' kn · lebar '+widthNM.toFixed(2)+' NM.','warn');
+          $('editHelp').textContent='OCEAN CURRENT: arus diterapkan. Klik titik A baru jika ingin mengganti posisi arus.';
+        }
+      }
+    } else {
+      const item={...p,r:24,kind,remaining:kind==='temporary'?60:Infinity,createdAt:simTime};
+      obstacles.push(item);
+      if(routePlanned&&running)lastReplan=-9;
+      log((kind==='temporary'?'Temporary storm':'Permanent obstacle')+' ditambahkan.','warn');
+    }
+  }
+  draw3DMarkers();draw();
+});
+
+canvas.addEventListener('pointermove',e=>{
+  const p=mapPoint(e);cursorPos=p;
+  if(pendingCurrentStart && editMode==='obstacle' && $('obstacleKind').value==='current'){
+    draw();return;
+  }
+  if(editMode!=='select')return;
+  if(draggingSelection && lastDragPoint){
+    const dx=p.x-lastDragPoint.x,dy=p.y-lastDragPoint.y;
+    selected.forEach(q=>{
+      if(q.type==='ship'){ship.x+=dx;ship.y+=dy;initial.x+=dx;initial.y+=dy;}
+      else if(q.type==='end'&&endPoint){endPoint.x+=dx;endPoint.y+=dy;}
+      else if(q.type==='wp'&&route[q.index]){route[q.index].x+=dx;route[q.index].y+=dy;}
+      else if(q.type==='obs'&&obstacles[q.index]){
+        const o=obstacles[q.index];o.x+=dx;o.y+=dy;
+        if(o.kind==='current'){o.a.x+=dx;o.a.y+=dy;o.b.x+=dx;o.b.y+=dy;}
+      }
+    });
+    lastDragPoint=p;draw3DMarkers();draw();
+  } else if(boxSelect && boxStart){
+    selectionEnd=p;const r=canvas.getBoundingClientRect(),a=boxStart,b=p;
+    box.style.left=(canvas.offsetLeft+(Math.min(a.x,b.x)*r.width/W))+'px';
+    box.style.top=(canvas.offsetTop+(Math.min(a.y,b.y)*r.height/H))+'px';
+    box.style.width=(Math.abs(a.x-b.x)*r.width/W)+'px';
+    box.style.height=(Math.abs(a.y-b.y)*r.height/H)+'px';
+  }
+});
+
+canvas.addEventListener('pointerup',()=>{
+  if(draggingSelection){draggingSelection=false;lastDragPoint=null;log('Posisi objek diperbarui.','info');}
+  if(boxSelect && boxStart && selectionEnd){
+    const a=boxStart,b=selectionEnd,left=Math.min(a.x,b.x),right=Math.max(a.x,b.x),top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y),cross=b.x<a.x;
+    selected=getEntities().filter(o=>cross?(o.x+o.r>=left&&o.x-o.r<=right&&o.y+o.r>=top&&o.y-o.r<=bottom):(o.x-o.r>=left&&o.x+o.r<=right&&o.y-o.r>=top&&o.y+o.r<=bottom));
+    boxSelect=false;boxStart=null;selectionEnd=null;box.style.display='none';
+    log(selected.length+' objek dipilih.','good');draw();draw3DMarkers();
+  }
+});
+
+function removeSelected(){
+  if(!selected.length)return;
+  const obsIdx=selected.filter(q=>q.type==='obs').map(q=>q.index).sort((a,b)=>b-a);
+  obsIdx.forEach(i=>obstacles.splice(i,1));
+  if(selected.some(q=>q.type==='end'))endPoint=null;
+  const wpIdx=selected.filter(q=>q.type==='wp').map(q=>q.index).sort((a,b)=>b-a);
+  wpIdx.forEach(i=>route.splice(i,1));
+  if(selected.some(q=>q.type==='ship'))initial={...ship};
+  selected=[];routePlanned=false;wpIndex=0;draw3DMarkers();draw();
+  log('Objek terpilih dihapus.','warn');
+}
+window.addEventListener('keydown',e=>{
+  if(chooser.style.display==='flex')return;
+  if(e.key==='Delete'||e.key==='Backspace'){if(document.activeElement.tagName!=='INPUT'){e.preventDefault();removeSelected();}}
+  if(e.key==='Escape'){selected=[];boxSelect=false;pendingCurrentStart=null;box.style.display='none';chooser.style.display='none';setMode('select');}
+});
+
+/* Heading Dial Ticks */
+(function(){
+  const T=$('gTicks');let h='';
+  for(let a=0;a<360;a+=10){
+    const m=a%90===0,r1=m?56:60,r2=66,rad=a*Math.PI/180;
+    h+='<line class="g-tick" x1="'+(Math.sin(rad)*r1).toFixed(1)+'" y1="'+(-Math.cos(rad)*r1).toFixed(1)+'" x2="'+(Math.sin(rad)*r2).toFixed(1)+'" y2="'+(-Math.cos(rad)*r2).toFixed(1)+'"/>';
+  }
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([c,a])=>{
+    const rad=a*Math.PI/180;
+    h+='<text class="g-card" text-anchor="middle" dominant-baseline="middle" x="'+(Math.sin(rad)*46).toFixed(1)+'" y="'+(-Math.cos(rad)*46).toFixed(1)+'">'+c+'</text>';
+  });
+  T.innerHTML=h;
+})();
+readSensors();updateUI();draw();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+window.scene3d=null;let renderer3d,camera3d,boat3d,drag3d=null,camYaw=Math.PI,camZoom=1,camPitch=0.58;
+
+function add3DLabel(label,x,y,z,color='#f2b95c'){
+  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+  g.fillStyle='rgba(12,29,44,.86)';g.fillRect(4,4,248,56);g.strokeStyle=color;g.lineWidth=3;g.strokeRect(4,4,248,56);
+  g.fillStyle=color;g.font='bold 28px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(label,128,32);
+  const tex=new THREE.CanvasTexture(c);const mat=new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false});
+  const sp=new THREE.Sprite(mat);sp.position.set(x,y,z);sp.scale.set(34,8,1);sp.userData.routeMarker=true;scene3d.add(sp);
+}
+function add3DCurrentRibbon(o){
+  const g=currentGeom(o),half=o.width/2,pts=[new THREE.Vector3(o.a.x,1.2,-o.a.y),new THREE.Vector3(o.b.x,1.2,-o.b.y)];
+  const side=new THREE.Vector3(g.nx,0,-g.ny).multiplyScalar(half);
+  const vertices=[pts[0].x+side.x,1.2,pts[0].z+side.z,pts[1].x+side.x,1.2,pts[1].z+side.z,pts[1].x-side.x,1.2,pts[1].z-side.z,pts[0].x-side.x,1.2,pts[0].z-side.z];
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x0e8f9b,transparent:true,opacity:.26,side:THREE.DoubleSide,depthWrite:false}));
+  mesh.userData.obstacleMarker=true;scene3d.add(mesh);
+  const dir=new THREE.Vector3(g.ux,0,-g.uy),mid=new THREE.Vector3((o.a.x+o.b.x)/2,5,-(o.a.y+o.b.y)/2);
+  const arrow=new THREE.ArrowHelper(dir,mid,Math.min(55,g.L*.35),0x48d5e8,14,8);arrow.userData.obstacleMarker=true;scene3d.add(arrow);
+  add3DLabel('CURRENT '+o.strengthKnots.toFixed(1)+' kn',mid.x,18,mid.z,'#48d5e8');
+}
+function draw3DMarkers(){
+  if(!window.THREE||!window.scene3d)return;
+  window.scene3d.children.filter(o=>o.userData.routeMarker||o.userData.obstacleMarker||o.userData.trackMarker).forEach(o=>{
+    scene3d.remove(o);o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material){if(n.material.map)n.material.map.dispose();n.material.dispose()}});
+  });
+  obstacles.forEach(o=>{
+    if(o.kind==='current'){add3DCurrentRibbon(o);return;}
+    const fade=o.kind==='temporary'?Math.max(.18,Math.min(1,o.remaining/20)):1,tmp=o.kind==='temporary';
+    const ob=new THREE.Mesh(
+      tmp?new THREE.IcosahedronGeometry(o.r*.88,2):new THREE.DodecahedronGeometry(o.r*.78,1),
+      new THREE.MeshStandardMaterial({color:tmp?0x6e54d9:0x575d66,flatShading:true,roughness:.85,metalness:.08,transparent:tmp,opacity:tmp?.75*fade:1})
+    );
+    ob.scale.y=tmp?.52:.85;ob.position.set(o.x,tmp?15:6,-o.y);ob.castShadow=true;ob.userData.obstacleMarker=true;scene3d.add(ob);
+    const hz=new THREE.Mesh(new THREE.RingGeometry(o.r-1.5,o.r,48),new THREE.MeshBasicMaterial({color:tmp?0xa794ff:0xff7b7b,transparent:true,opacity:.8*fade,side:THREE.DoubleSide}));
+    hz.rotation.x=-Math.PI/2;hz.position.set(o.x,2.3,-o.y);hz.userData.obstacleMarker=true;scene3d.add(hz);
+    if(o.kind==='temporary')add3DLabel('STORM '+Math.ceil(o.remaining)+'s',o.x,21,-o.y,'#c5b5ff');
+  });
+  if(routePlanned&&route.length){
+    const po=pathOrigin(),pts=[new THREE.Vector3(po.x,3.2,-po.y),...route.map(p=>new THREE.Vector3(p.x,3.2,-p.y))];
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:0x2ee69d,dashSize:12,gapSize:8,transparent:true,opacity:.95}));
+    line.computeLineDistances();line.userData.routeMarker=true;scene3d.add(line);
+    route.forEach((p,i)=>{
+      add3DLabel(p.name||('WP-'+(i+1)),p.x,22,-p.y);
+      const buoy=new THREE.Mesh(new THREE.ConeGeometry(5,11,12),new THREE.MeshStandardMaterial({color:0xf2b95c,emissive:0x663e0d,roughness:.35}));
+      buoy.position.set(p.x,7.5,-p.y);buoy.userData.routeMarker=true;scene3d.add(buoy);
+    });
+  }
+  if(endPoint){
+    const e=new THREE.Mesh(new THREE.CylinderGeometry(2,2,18,12),new THREE.MeshStandardMaterial({color:0xd64541,emissive:0x551111}));
+    e.position.set(endPoint.x,9,-endPoint.y);e.userData.routeMarker=true;scene3d.add(e);
+    add3DLabel('END',endPoint.x,23,-endPoint.y,'#ff8a85');
+  }
+  const st=new THREE.Mesh(new THREE.SphereGeometry(6,16,12),new THREE.MeshStandardMaterial({color:0x1b8a5a}));
+  st.position.set(initial.x,6,-initial.y);st.userData.routeMarker=true;scene3d.add(st);
+  if(track.length>1){
+    const pts=track.map(p=>new THREE.Vector3(p.x,3,-p.y));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x5b3fd0}));
+    line.userData.trackMarker=true;scene3d.add(line);
+  }
+}
+
+function init3D(){
+  const c=document.getElementById('scene3d');
+  if(!window.THREE){document.getElementById('scene3dWrap').innerHTML='3D membutuhkan koneksi internet untuk memuat Three.js.';return}
+  scene3d=new THREE.Scene();window.scene3d=scene3d;
+  scene3d.background=new THREE.Color(0xc5dce0);
+  scene3d.fog=new THREE.FogExp2(0xc5dce0,0.00075);
+
+  camera3d=new THREE.PerspectiveCamera(46,1,.1,3000);camera3d.up.set(0,1,0);
+  renderer3d=new THREE.WebGLRenderer({canvas:c,antialias:true});
+  renderer3d.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer3d.shadowMap.enabled=true;
+  renderer3d.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer3d.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer3d.toneMappingExposure=1.08;
+
+  scene3d.add(new THREE.HemisphereLight(0xeef9ff,0x2c5c66,1.65));
+  const sun=new THREE.DirectionalLight(0xfff6e5,2.1);
+  sun.position.set(220,380,-120);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.near=50;sun.shadow.camera.far=1200;
+  const d=500;sun.shadow.camera.left=-d;sun.shadow.camera.right=d;sun.shadow.camera.top=d;sun.shadow.camera.bottom=-d;
+  scene3d.add(sun);
+
+  const wave=(x,z,t)=>Math.sin(x*.032+t*1.3)*.85+Math.cos(z*.048+t*.95)*.65+Math.sin((x+z)*.018+t*.6)*1.05;
+  const sea=new THREE.Mesh(
+    new THREE.PlaneGeometry(1100,800,96,72),
+    new THREE.MeshStandardMaterial({color:0x2b7a8c,roughness:.24,metalness:.22,flatShading:true})
+  );
+  sea.rotation.x=-Math.PI/2;sea.position.set(450,-1.2,-270);sea.receiveShadow=true;scene3d.add(sea);
+
+  const grid=new THREE.GridHelper(900,20,0xffffff,0xbfe0dc);
+  grid.material.transparent=true;grid.material.opacity=.22;grid.position.set(450,2.8,-270);scene3d.add(grid);
+
+  boat3d=new THREE.Group();
+  const M=(col,opts)=>new THREE.MeshStandardMaterial(Object.assign({color:col,roughness:.42,metalness:.18},opts||{}));
+  const hullPts=[[0,-27],[5.2,-20],[8.4,-10],[9.6,8],[8.5,17.5],[6.2,21.5],[-6.2,21.5],[-8.5,17.5],[-9.6,8],[-8.4,-10],[-5.2,-20]];
+  function extrudeHull(pts,depth,mat,yPos,bevel=0.55){
+    const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>sh.lineTo(p[0],p[1]));sh.closePath();
+    const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:bevel,bevelThickness:.4});
+    g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,mat);m.position.y=yPos;m.castShadow=true;m.receiveShadow=true;boat3d.add(m);return m;
+  }
+  extrudeHull(hullPts,3.4,M(0x8e2f34,{roughness:.55}),2.6,0.45);
+  extrudeHull(hullPts,0.8,M(0x17231e,{roughness:.4}),3.4,0.48);
+  extrudeHull(hullPts,3.5,M(0xf2f6f8,{roughness:.35}),6.9,0.52);
+  extrudeHull(hullPts.map(p=>[p[0]*.88,p[1]*.9]),0.7,M(0x4f6d7a,{roughness:.75}),7.4,0.2);
+
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(2.3,16,12),M(0x8e2f34));
+  bulb.scale.set(0.85,0.9,1.8);bulb.position.set(0,1.6,-26.5);boat3d.add(bulb);
+
+  const bx=(w,h,d,c,x,y,z,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,o));m.position.set(x,y,z);m.castShadow=true;boat3d.add(m);return m};
+  bx(2.8,1.1,2.2,0x2c3e47,0,8.1,-20.5);
+
+  const containerCols=[0xd96b4a,0x2d7ab8,0xe0b03b,0x2c996b,0x5b3fd0];
+  let ci=0;
+  for(const z of [-14.5,-8,-1.5]){
+    for(const x of [-3.1,3.1]){
+      bx(5.1,2.6,5.8,containerCols[ci++%5],x,8.8,z,{roughness:.48});
+      if(ci%2===0)bx(5.1,2.6,5.8,containerCols[(ci+2)%5],x,11.4,z,{roughness:.48});
+    }
+  }
+
+  bx(11.6,5.8,6.8,0xf6f9fb,0,10.3,12.2);
+  bx(10.2,3.4,5.2,0xf6f9fb,0,14.8,12.0);
+  bx(14.8,0.8,2.6,0xf6f9fb,0,14.2,11.2);
+  bx(10.4,1.35,0.45,0x103547,0,15.0,9.35,{metalness:.65,roughness:.15});
+  bx(12.2,0.7,7.2,0x1b8a5a,0,16.8,12.2);
+
+  bx(0.55,1.1,0.55,0xff3b3b,-7.3,14.8,11.2,{emissive:0xcc0000});
+  bx(0.55,1.1,0.55,0x2ee68a,7.3,14.8,11.2,{emissive:0x00aa55});
+
+  const fun=new THREE.Mesh(new THREE.CylinderGeometry(1.6,2.1,5.2,16),M(0xd64541));fun.position.set(0,19.2,15.2);fun.castShadow=true;boat3d.add(fun);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.65,1.65,1.1,16),M(0x17231e));cap.position.set(0,22.1,15.2);boat3d.add(cap);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,7.2,10),M(0x9fb3c0));mast.position.set(0,20.5,10.4);boat3d.add(mast);
+  const radar=new THREE.Group();radar.position.set(0,24.2,10.4);
+  radar.add(new THREE.Mesh(new THREE.BoxGeometry(5.4,.35,.75),M(0xffffff)));boat3d.add(radar);
+
+  const rudderGroup=new THREE.Group();rudderGroup.position.set(0,2.2,20.5);
+  const rudderBlade=new THREE.Mesh(new THREE.BoxGeometry(0.45,3.6,2.4),M(0x2c3e47));
+  rudderBlade.position.set(0,0,1.0);rudderGroup.add(rudderBlade);boat3d.add(rudderGroup);
+
+  const propGroup=new THREE.Group();propGroup.position.set(0,2.1,22.2);
+  const propMat=M(0xd49b38,{metalness:.75,roughness:.25});
+  const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.65,0.4,1.6,12),propMat);
+  hub.rotation.x=Math.PI/2;propGroup.add(hub);
+  for(let b=0;b<4;b++){
+    const blade=new THREE.Mesh(new THREE.BoxGeometry(0.25,2.5,0.85),propMat);
+    blade.rotation.z=(b*Math.PI)/2;
+    blade.rotation.y=0.45;
+    blade.position.set(Math.sin((b*Math.PI)/2)*1.25,Math.cos((b*Math.PI)/2)*1.25,0);
+    propGroup.add(blade);
+  }
+  boat3d.add(propGroup);
+  scene3d.add(boat3d);
+
+  const ring=new THREE.Mesh(new THREE.RingGeometry(30,30.9,72),new THREE.MeshBasicMaterial({color:0x0e8f9b,transparent:true,opacity:.4,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;scene3d.add(ring);
+
+  const N=140,wp=new Float32Array(N*3),wc=new Float32Array(N*3),age=new Float32Array(N).fill(9),wg=new THREE.BufferGeometry();
+  wg.setAttribute('position',new THREE.BufferAttribute(wp,3));wg.setAttribute('color',new THREE.BufferAttribute(wc,3));
+  const wake=new THREE.Points(wg,new THREE.PointsMaterial({size:5.8,vertexColors:true,transparent:true,opacity:.88,depthWrite:false}));
+  wake.frustumCulled=false;scene3d.add(wake);
+
+  const rays=[0,1,2].map(()=>{
+    const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+    const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x0e8f9b,transparent:true,opacity:.85}));
+    l.frustumCulled=false;scene3d.add(l);return l;
+  });
+
+  draw3DMarkers();resize3D();
+  c.addEventListener('pointerdown',e=>{drag3d={x:e.clientX,y:e.clientY};c.setPointerCapture(e.pointerId)});
+  c.addEventListener('pointermove',e=>{if(drag3d){camYaw+=(e.clientX-drag3d.x)*.008;camPitch=Math.max(.18,Math.min(1.25,camPitch-(e.clientY-drag3d.y)*.006));drag3d={x:e.clientX,y:e.clientY}}});
+  c.addEventListener('pointerup',()=>drag3d=null);
+  c.addEventListener('wheel',e=>{e.preventDefault();e.stopPropagation();camZoom=Math.max(.45,Math.min(2.4,camZoom+e.deltaY*.0012));},{passive:false});
+  c.addEventListener('pointerleave',()=>drag3d=null);
+  window.addEventListener('resize',resize3D);
+
+  let pH=ship.heading,wi=0;
+  function animate3D(){
+    requestAnimationFrame(animate3D);
+    if(!renderer3d)return;
+    const t=performance.now()/1000;
+    const p=sea.geometry.attributes.position;
+    for(let i=0;i<p.count;i++)p.setZ(i,wave(450+p.getX(i),-270-p.getY(i),t));
+    p.needsUpdate=true;
+
+    boat3d.position.set(ship.x,wave(ship.x,-ship.y,t)*.85+.35,-ship.y);
+    boat3d.rotation.order='YXZ';
+    boat3d.rotation.y=Math.PI+ship.heading;
+    const dh=norm(ship.heading-pH);pH=ship.heading;
+    boat3d.rotation.x=Math.sin(t*1.35)*.022;
+    boat3d.rotation.z=Math.sin(t*.95)*.032-Math.max(-.14,Math.min(.14,dh*6));
+
+    if(running && state!=='ARRIVED'){
+      propGroup.rotation.z+=0.35+(stwKnots*0.08);
+    }
+    rudderGroup.rotation.y=-rudderAngle;
+    radar.rotation.y+=.055;
+    ring.position.set(ship.x,3.2,-ship.y);
+
+    if(running && state!=='ARRIVED'){
+      for(let s=0;s<2;s++){
+        wi=(wi+1)%N;
+        const spread=(Math.random()-0.5)*5;
+        const sideX=Math.cos(ship.heading)*spread,sideY=Math.sin(ship.heading)*spread;
+        wp[wi*3]=ship.x-Math.sin(ship.heading)*22+sideX;
+        wp[wi*3+1]=1.8+Math.random()*0.6;
+        wp[wi*3+2]=-(ship.y+Math.cos(ship.heading)*22+sideY);
+        age[wi]=0;
+      }
+    }
+    for(let i=0;i<N;i++){
+      age[i]+=.018;
+      const f=Math.max(0,1-age[i]/2.2);
+      wc[i*3]=.55+.45*f;wc[i*3+1]=.78+.22*f;wc[i*3+2]=.82+.18*f;
+    }
+    wg.attributes.color.needsUpdate=true;wg.attributes.position.needsUpdate=true;
+
+    [[0,sensor.front],[-Math.PI/4,sensor.left],[Math.PI/4,sensor.right]].forEach(([o,d],i)=>{
+      const a=ship.heading+o,q=rays[i].geometry.attributes.position;
+      q.setXYZ(0,ship.x,4.5,-ship.y);q.setXYZ(1,ship.x+Math.sin(a)*d,4.5,-(ship.y-Math.cos(a)*d));
+      q.needsUpdate=true;rays[i].material.color.set(d<detectRange?0xd64541:0x0e8f9b);
+    });
+
+    const orbitR=235*camZoom;
+    camera3d.position.set(
+      ship.x+Math.sin(camYaw)*orbitR*Math.cos(camPitch),
+      32+orbitR*Math.sin(camPitch),
+      -ship.y+Math.cos(camYaw)*orbitR*Math.cos(camPitch)
+    );
+    camera3d.lookAt(ship.x,4,-ship.y);
+    renderer3d.render(scene3d,camera3d);
+  }
+  animate3D();
+}
+function resize3D(){
+  if(!renderer3d)return;
+  const c=document.getElementById('scene3d');
+  renderer3d.setSize(c.clientWidth,c.clientHeight,false);
+  camera3d.aspect=c.clientWidth/c.clientHeight;
+  camera3d.updateProjectionMatrix();
+}
+$('view3dToggle').onclick=()=>{const w=$('scene3dWrap');w.classList.toggle('big');$('view3dToggle').textContent=w.classList.contains('big')?'Collapse':'Expand'};
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(window.resize3D)resize3D()}).observe($('scene3dWrap'));
+window.addEventListener('load',init3D);
+</script>
+</body></html>
